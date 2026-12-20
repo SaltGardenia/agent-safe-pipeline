@@ -1,3 +1,7 @@
+# Every text file is stored with LF and checks out with LF. Git for Windows defaults to
+# core.autocrlf=true, which otherwise writes CRLF and makes Prettier's endOfLine: "lf" reject
+# about 1,400 files that nobody changed.
+* text=auto eol=lf
 /NOTICE text eol=lf
 /packages/mcp/** text eol=lf
 # Govern is built and tested on Windows runners too: its sources, embedded
