@@ -35,10 +35,11 @@ Four paths, each at the same constant request rate on loopback:
 | governed    | a write through the gateway: the intent captured and hashed, a decision from the local Decionis double, the grant checked, the exact request forwarded once |
 | refused     | a write the same double blocks: the gateway answers `403` with `AgentSafe-Execution: NOT_FORWARDED` and nothing reaches the upstream                        |
 
-The overhead is each gateway path's latency less the direct path's, at the same percentile. The
-refused figure is not comparable with the governed one: it subtracts a baseline that reaches the
-upstream, while a refused write never does, so it prices the refusal alone. The refused path's own
-p50 is in `results.refused` of the JSON result.
+The overhead is each gateway path's latency less the direct path's, at the same percentile. A
+refused write has nothing to subtract: the direct path measures requests that reach the upstream,
+while a refused write never does. It is therefore reported as the whole time to the `403`, not as
+an added figure: the run summary and the JSON result (`results.refused.p50_ms`) give the refused
+path's own p50.
 
 ## How it measures
 

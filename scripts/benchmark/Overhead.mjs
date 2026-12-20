@@ -2,7 +2,7 @@
  * What `agentsafe proxy` adds to a request's latency, measured at a constant
  * rate on loopback.
  *
- * Three paths, each at the same fixed request rate:
+ * Four paths, each at the same fixed request rate:
  *
  *   direct      the load generator calls the upstream itself;
  *   passthrough a read through the gateway, which no route governs;
@@ -132,7 +132,17 @@ function refundArrivals(origin) {
       let body = "";
       incoming.setEncoding("utf8");
       incoming.on("data", (chunk) => (body += chunk));
-      incoming.on("end", () => resolve(JSON.parse(body).refund_arrivals));
+      incoming.on("end", () => {
+        if (incoming.statusCode !== 200) {
+          reject(new Error(`the upstream stats answered ${String(incoming.statusCode)}`));
+          return;
+        }
+        try {
+          resolve(JSON.parse(body).refund_arrivals);
+        } catch (cause) {
+          reject(new Error("the upstream stats are not JSON", { cause }));
+        }
+      });
     });
     outgoing.on("error", reject);
     outgoing.end();
@@ -304,7 +314,6 @@ const report = {
   added_p50_ms: {
     passthrough: added("passthrough"),
     governed: added("governed"),
-    refused: added("refused"),
   },
   environment: {
     agentsafe: JSON.parse(readFileSync(join(root, "packages", "agentsafe", "package.json"), "utf8"))
@@ -341,7 +350,7 @@ if (process.env.GITHUB_STEP_SUMMARY !== undefined) {
       "| ---- | -------: | -----: | -----: | -----: | -----: |",
       ...rows,
       "",
-      `Added at p50: ${String(report.added_p50_ms.passthrough)} ms passing through, ${String(report.added_p50_ms.governed)} ms governed, ${String(report.added_p50_ms.refused)} ms refused. ${report.environment.cpu}, ${String(report.environment.cpus)} CPUs, Node ${report.environment.node}, commit ${report.environment.commit}.`,
+      `Added at p50: ${String(report.added_p50_ms.passthrough)} ms passing through, ${String(report.added_p50_ms.governed)} ms governed; a refused write answered in ${String(results.refused.p50_ms)} ms. ${report.environment.cpu}, ${String(report.environment.cpus)} CPUs, Node ${report.environment.node}, commit ${report.environment.commit}.`,
       "",
     ].join("\n"),
   );
